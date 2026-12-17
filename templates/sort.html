@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Деревья Леонардо{% endblock %}
+{% block content %}
+<h1>Деревья Леонардо и плавная сортировка</h1>
+<p>Куча состоит из деревьев, размеры которых — числа Леонардо
+   {% for x in leo %}{{ x }}{% if not loop.last %}, {% endif %}{% endfor %}, … (L<sub>k</sub> = L<sub>k−1</sub> + L<sub>k−2</sub> + 1).
+   Дерево порядка k — корень, левое поддерево порядка k−1 и правое порядка k−2. Корни деревьев упорядочены,
+   поэтому максимум всегда в последнем корне. Сортировка (smoothsort) работает за O(n log n) в худшем случае,
+   но почти за O(n) на почти отсортированных данных. Её используют страницы «Антифрод» и «Рекомендации»
+   для ранжирования: данные там часто уже частично упорядочены.</p>
+
+<form method="get" action="/sort">
+    <label>Размер массива n <input type="number" name="n" value="{{ n }}" min="100" max="20000" step="100"></label>
+    <button>Запустить</button>
+</form>
+
+<table>
+    <tr><th>Вход</th><th>сравнений</th><th>сравнений / n</th><th>время</th><th>верно</th><th></th></tr>
+    {% set mx = rows|map(attribute='cmp')|max %}
+    {% for r in rows %}
+    <tr><td>{{ r.name }}</td><td>{{ r.cmp }}</td><td>{{ "%.1f"|format(r.cmp / n) }}</td>
+        <td>{{ "%.0f"|format(r.ms) }} мс</td><td>{{ 'да' if r.ok else 'НЕТ' }}</td>
+        <td><span class="bar" style="width: {{ (300 * r.cmp / mx)|round|int }}px"></span></td></tr>
+    {% endfor %}
+</table>
+<p class="muted">Для сравнения: n·log₂n ≈ {{ nlogn }}. На отсортированном входе число сравнений порядка n —
+   это адаптивность: пирамидальная сортировка тратила бы n·log n всегда.</p>
+{% endblock %}
