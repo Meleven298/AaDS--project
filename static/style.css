@@ -1,0 +1,43 @@
+body {
+    font-family: Arial, sans-serif;
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 0 16px 40px;
+    color: #222;
+    background: #fff;
+    line-height: 1.5;
+}
+
+nav {
+    background: #ffb6f0;
+    border-bottom: 1px solid #bbb;
+    padding: 10px 12px;
+    margin: 0 -16px 20px;
+}
+nav a { margin-right: 12px; color: #ff1c7b; }
+nav a.active { color: #5b0000; font-weight: bold; text-decoration: none; }
+
+h1 { font-size: 26px; margin: 10px 0; }
+h2 { font-size: 19px; margin: 24px 0 8px; }
+
+table { border-collapse: collapse; margin: 8px 0; }
+th, td { border: 1px solid #ccc; padding: 4px 10px; text-align: left; }
+th { background: #f3f3f3; }
+
+form { margin: 8px 0; }
+label { margin-right: 10px; }
+input, select { padding: 3px 5px; margin-right: 6px; }
+button { padding: 4px 12px; cursor: pointer; }
+
+.error { color: #b00020; }
+.ok { color: #1b7a1b; }
+.muted { color: #777; font-size: 14px; }
+.box { border: 1px solid #ccc; padding: 4px 14px 10px; margin: 12px 0; }
+
+.bar { background: #7a8aa0; height: 14px; display: inline-block; vertical-align: middle; }
+.hist { display: flex; align-items: flex-end; height: 140px; border-bottom: 1px solid #888; }
+.hist div { flex: 1; background: #ccc; margin-right: 1px; }
+.hist div.in { background: #7a8aa0; }
+.bad { color: #b00020; font-weight: bold; }
+.flag td { background: #fff0f3; }
+nav { line-height: 1.9; }
