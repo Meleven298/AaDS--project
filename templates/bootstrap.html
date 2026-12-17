@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Бутстрэп{% endblock %}
+{% block content %}
+<h1>Бутстрэп</h1>
+<p>Из выбранного отрезка оценок много раз берём выборку того же размера <b>с возвращением</b>,
+   считаем среднее (или медиану) и смотрим на разброс результатов. Границы интервала — перцентили.
+   Данные берутся из дерева отрезков.</p>
+
+{% if error %}<p class="error">{{ error }}</p>{% endif %}
+
+<form method="get" action="/bootstrap">
+    <input type="hidden" name="run" value="1">
+    <label>L <input type="number" name="l" value="{{ l }}" min="0" max="{{ n - 1 }}" required></label>
+    <label>R <input type="number" name="r" value="{{ r }}" min="0" max="{{ n - 1 }}" required></label><br><br>
+    <label>Статистика
+        <select name="stat">
+            <option value="mean" {{ 'selected' if stat == 'mean' }}>среднее</option>
+            <option value="median" {{ 'selected' if stat == 'median' }}>медиана</option>
+        </select>
+    </label>
+    <label>Ресэмплов <input type="number" name="n_boot" value="{{ n_boot }}" min="100" max="5000" step="100"></label>
+    <label>Доверие
+        <select name="confidence">
+            {% for c in [0.9, 0.95, 0.99] %}
+            <option value="{{ c }}" {{ 'selected' if confidence == c }}>{{ (c * 100)|round|int }}%</option>
+            {% endfor %}
+        </select>
+    </label>
+    <button>Посчитать</button>
+</form>
+
+{% if res %}
+<h2>Результат</h2>
+<table>
+    <tr><th>Наблюдений</th><td>{{ res.n }}</td></tr>
+    <tr><th>{{ 'Среднее' if stat == 'mean' else 'Медиана' }}</th><td>{{ "%.3f"|format(res.stat) }}</td></tr>
+    <tr><th>{{ (confidence * 100)|round|int }}% интервал</th><td>[{{ "%.3f"|format(res.low) }}; {{ "%.3f"|format(res.high) }}]</td></tr>
+    <tr><th>Стандартная ошибка</th><td>{{ "%.4f"|format(res.se) }}</td></tr>
+</table>
+
+<h2>Распределение бутстрэп-оценок</h2>
+<div class="hist">
+    {% for b in bins %}
+    <div class="{{ 'in' if b.hi >= res.low and b.lo <= res.high }}" style="height: {{ b.h }}%"
+         title="{{ '%.3f'|format(b.lo) }}–{{ '%.3f'|format(b.hi) }}: {{ b.count }}"></div>
+    {% endfor %}
+</div>
+<p class="muted">От {{ "%.3f"|format(bins[0].lo) }} до {{ "%.3f"|format(bins[-1].hi) }}.
+   Тёмные столбцы — внутри доверительного интервала.</p>
+{% endif %}
+{% endblock %}
