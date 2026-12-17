@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Проект по АиСД{% endblock %}</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <nav>
+        <a href="/" class="{{ 'active' if page == 'index' }}">Главная</a>
+        <a href="/stats" class="{{ 'active' if page == 'stats' }}">Статистика</a>
+        <a href="/search" class="{{ 'active' if page == 'search' }}">Поиск</a>
+        <a href="/segment" class="{{ 'active' if page == 'segment' }}">Оценки по времени</a>
+        <a href="/bootstrap" class="{{ 'active' if page == 'bootstrap' }}">Бутстрэп</a>
+        <a href="/similar" class="{{ 'active' if page == 'similar' }}">MinHash + LSH</a>
+        <a href="/anomalies" class="{{ 'active' if page == 'anomalies' }}">Антифрод</a>
+        <a href="/recommend" class="{{ 'active' if page == 'recommend' }}">Рекомендации</a>
+        <a href="/sort" class="{{ 'active' if page == 'sort' }}">Сортировка</a>
+        <a href="/data" class="{{ 'active' if page == 'data' }}">Данные</a>
+        <a href="/history" class="{{ 'active' if page == 'history' }}">История</a>
+    </nav>
+    {% block content %}{% endblock %}
+</body>
+</html>
