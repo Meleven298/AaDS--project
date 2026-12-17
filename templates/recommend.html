@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Рекомендации{% endblock %}
+{% block content %}
+<h1>Рекомендации по похожим пользователям</h1>
+<p>Похожих пользователей находим через <b>MinHash + LSH</b> (конфигурация 60 × 2). Фильмы берём у них:
+   средняя оценка соседей, взвешенная по сходству. Выдача считается дважды — по всем пользователям и
+   без помеченных ботами, чтобы видеть, что накрутка делает с рекомендациями.</p>
+
+{% if not has_data %}
+<p class="error">В data.csv нет колонок пользователя и фильма (user_id / movie_id).</p>
+{% else %}
+<form method="get" action="/recommend">
+    <label>user_id <input type="number" name="user_id" value="{{ user_id if user_id is not none }}" required></label>
+    <label>Сколько <input type="number" name="top" value="{{ top }}" min="1" max="30" style="width: 60px"></label>
+    <button>Рекомендовать</button>
+</form>
+<p class="muted">Примеры: {% for u in examples %}<a href="/recommend?user_id={{ u }}&top={{ top }}">{{ u }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</p>
+
+{% if error %}<p class="error">{{ error }}</p>{% endif %}
+{% if res %}
+<p>У пользователя {{ user_id }} {{ res.n_items }} оценок. LSH дал {{ res.n_cands }} кандидатов в соседи,
+   из них подозрительных: <b>{{ res.n_bots_in_cands }}</b>.</p>
+
+<h2>Без фильтра (с ботами)</h2>
+<table>
+    <tr><th>movie</th><th>прогноз</th><th>соседей</th><th></th></tr>
+    {% for x in res.raw %}
+    <tr class="{{ 'flag' if x.fake }}"><td>{{ x.item }}</td><td>{{ "%.2f"|format(x.score) }}</td><td>{{ x.support }}</td>
+        <td>{% if x.fake %}<span class="bad">⚑ нет в выдаче без ботов</span>{% endif %}</td></tr>
+    {% else %}<tr><td colspan="4">пусто</td></tr>
+    {% endfor %}
+</table>
+{% if res.n_fake %}<p class="bad">{{ res.n_fake }} из {{ res.raw|length }} рекомендаций вытеснены из чистой выдачи — их продвигают подозрительные пользователи.</p>{% endif %}
+
+<h2>После антифрода</h2>
+<table>
+    <tr><th>movie</th><th>прогноз</th><th>соседей</th></tr>
+    {% for x in res.clean %}<tr><td>{{ x.item }}</td><td>{{ "%.2f"|format(x.score) }}</td><td>{{ x.support }}</td></tr>
+    {% else %}<tr><td colspan="3">Недостаточно похожих пользователей.</td></tr>
+    {% endfor %}
+</table>
+{% endif %}
+<p class="muted">Хотите увидеть эффект накрутки — возьмите бота из <a href="/anomalies">антифрода</a>:
+   {% for u in bots %}<a href="/recommend?user_id={{ u }}">{{ u }}</a>{% if not loop.last %}, {% endif %}{% endfor %}.</p>
+{% endif %}
+{% endblock %}
