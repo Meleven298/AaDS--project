@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Антифрод{% endblock %}
+{% block content %}
+<h1>Антифрод: поиск накрутки</h1>
+<p>У каждого пользователя считаем поведенческие признаки (сколько оценок, какие, как часто крайние,
+   не всё ли за один день, насколько известные фильмы). <b>Isolation Forest</b> случайными разрезами
+   изолирует «странных»: чем быстрее пользователь отделился от остальных, тем выше оценка аномальности
+   (близко к 1 — подозрительный). Рейтинг выстраивает <b>плавная сортировка на деревьях Леонардо</b>.</p>
+
+{% if not has_data %}
+<p class="error">В data.csv нет колонок пользователя и фильма (user_id / movie_id).</p>
+{% else %}
+<form method="get" action="/anomalies">
+    <label>Помечать подозрительными
+        <select name="contamination">
+            {% for k, v in options.items() %}<option value="{{ k }}" {{ 'selected' if k == contamination }}>{{ v }} пользователей</option>{% endfor %}
+        </select>
+    </label>
+    <button>Применить</button>
+</form>
+<p class="muted">Пользователей: {{ n_users }}, помечено: {{ n_sus }}, порог оценки ≈ {{ "%.3f"|format(det.threshold) }}.
+   Обучение леса и ранжирование: {{ "%.0f"|format(fit_ms) }} мс (при первом запросе).</p>
+
+<h2>Самые подозрительные пользователи</h2>
+<table>
+    <tr><th>#</th><th>user</th><th>оценка</th>{% for name in features.values() %}<th>{{ name }}</th>{% endfor %}</tr>
+    {% for u in top %}
+    <tr class="{{ 'flag' if u.flagged }}">
+        <td>{{ loop.index }}</td><td>{{ u.user }}</td>
+        <td>{{ "%.3f"|format(u.score) }}{% if u.flagged %} <span class="bad">⚑</span>{% endif %}</td>
+        {% for v in u.feats %}<td>{{ "%.2f"|format(v) }}</td>{% endfor %}
+    </tr>
+    {% endfor %}
+</table>
+<p class="muted">⚑ — пользователь помечен как подозрительный. Бот выделяется сразу несколькими признаками:
+   доля оценок за один день близка к 1, почти все оценки крайние.</p>
+
+<h2>Фильмы, чей рейтинг накручен сильнее всего</h2>
+<p>Средняя оценка со всеми пользователями и без помеченных подозрительных.</p>
+{% if items %}
+<table>
+    <tr><th>movie</th><th>оценок</th><th>из них подозрит.</th><th>средняя</th><th>без подозрит.</th><th>разница</th><th></th></tr>
+    {% for m in items %}
+    <tr><td>{{ m.item }}</td><td>{{ m.n }}</td><td>{{ m.n_sus }}</td><td>{{ "%.2f"|format(m.mean) }}</td>
+        <td>{{ "%.2f"|format(m.clean) }}</td><td>{{ "%+.2f"|format(m.delta) }}</td>
+        <td><a href="/anomalies?contamination={{ contamination }}&movie_id={{ m.item }}">доверительный интервал</a></td></tr>
+    {% endfor %}
+</table>
+{% else %}<p>Подозрительные пользователи почти не оценивали общие фильмы.</p>{% endif %}
+
+<h2>Влияние накрутки на рейтинг фильма (бутстрэп)</h2>
+<form method="get" action="/anomalies">
+    <input type="hidden" name="contamination" value="{{ contamination }}">
+    <label>movie_id <input type="number" name="movie_id" value="{{ movie_id if movie_id is not none }}" required></label>
+    <button>Сравнить</button>
+</form>
+{% if error %}<p class="error">{{ error }}</p>{% endif %}
+{% if cmp %}
+<table>
+    <tr><th></th><th>оценок</th><th>среднее</th><th>95% интервал</th></tr>
+    <tr><td>Все оценки</td><td>{{ cmp.all.n }}</td><td>{{ "%.3f"|format(cmp.all.stat) }}</td><td>[{{ "%.3f"|format(cmp.all.low) }}; {{ "%.3f"|format(cmp.all.high) }}]</td></tr>
+    <tr><td>Без подозрительных</td><td>{{ cmp.clean.n }}</td><td>{{ "%.3f"|format(cmp.clean.stat) }}</td><td>[{{ "%.3f"|format(cmp.clean.low) }}; {{ "%.3f"|format(cmp.clean.high) }}]</td></tr>
+</table>
+{% if cmp.all.low > cmp.clean.high or cmp.clean.low > cmp.all.high %}
+<p class="bad">Интервалы не пересекаются: подозрительные оценки статистически значимо сдвигают рейтинг ({{ cmp.removed }} оценок удалено).</p>
+{% else %}<p class="ok">Интервалы пересекаются: влияние подозрительных оценок на этот фильм статистически не доказано.</p>{% endif %}
+{% endif %}
+{% endif %}
+{% endblock %}
