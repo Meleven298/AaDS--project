@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Поиск оценки по rating_id</h1>
+<p>Ищем одну запись тремя способами: в моей хеш-таблице, бинарным поиском по отсортированным ключам и обычным линейным проходом.</p>
+
+<form method="get" action="/search" >
+    <label>rating_id <input type="number" name="rating_id" value="{{ rating_id if rating_id is not none }}" required></label>
+    <button>Найти</button>
+</form>
+
+{% if rating_id is not none %}
+    {% if row %}
+        <table>
+        {% for name, value in row.items() %}
+            <tr><th>{{ name }}</th><td>{{ value }}</td></tr>
+        {% endfor %}
+        </table>
+    {% else %}
+        <p class="error">Записи с таким id нет.</p>
+    {% endif %}
+
+    {% set mx = [hash_ms, linear_ms, bin_ms]|max %}
+    <h2>Время поиска</h2>
+    <table>
+        <tr><td>Хеш-таблица</td><td>{{ "%.4f"|format(hash_ms) }} мс</td>
+            <td><span class="bar" style="width: {{ (200 * hash_ms / mx)|round|int if mx else 0 }}px"></span></td></tr>
+        <tr><td>Бинарный поиск</td><td>{{ "%.4f"|format(bin_ms) }} мс</td>
+            <td><span class="bar" style="width: {{ (200 * bin_ms / mx)|round|int if mx else 0 }}px"></span></td></tr>
+        <tr><td>Линейный поиск</td><td>{{ "%.4f"|format(linear_ms) }} мс</td>
+            <td><span class="bar" style="width: {{ (200 * linear_ms / mx)|round|int if mx else 0 }}px"></span></td></tr>
+    </table>
+    {% if hash_ms > 0 %}<p class="muted">Линейный поиск медленнее примерно в {{ "%.0f"|format(linear_ms / hash_ms) }} раз.</p>{% endif %}
+{% endif %}
+{% endblock %}
