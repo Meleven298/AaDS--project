@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Оценки по времени</h1>
+<p>Всего оценок: {{ n }}. Они стоят по порядку времени, номера от 0 до {{ n - 1 }}.</p>
+
+{% if error %}<p class="error">{{ error }}</p>{% endif %}
+{% if message %}<p class="ok">{{ message }}</p>{% endif %}
+
+<h2>Сумма оценок на отрезке</h2>
+<form method="get" action="/segment">
+    <label>L <input type="number" name="l" value="{{ l if l is not none }}" required></label>
+    <label>R <input type="number" name="r" value="{{ r if r is not none }}" required></label>
+    <button>Посчитать</button>
+</form>
+{% if result is not none %}
+    <p>Сумма: <b>{{ result }}</b>, средняя: <b>{{ "%.3f"|format(result / (r - l + 1)) }}</b></p>
+{% endif %}
+
+<h2>Средняя оценка за период</h2>
+<form method="get" action="/period">
+    <label>с <input type="date" name="date_from" value="{{ date_from }}" min="{{ t_min }}" max="{{ t_max }}" required></label>
+    <label>по <input type="date" name="date_to" value="{{ date_to }}" min="{{ t_min }}" max="{{ t_max }}" required></label>
+    <button>Посчитать</button>
+</form>
+<p class="muted">Оценки в данных с {{ t_min }} по {{ t_max }}. Бинарный поиск по времени превращает даты в границы [L, R], дерево отрезков считает сумму.</p>
+{% if period %}
+    <p>Оценки №{{ period.l }}–{{ period.r }} ({{ period.count }} шт.): сумма <b>{{ period.sum }}</b>, средняя <b>{{ "%.3f"|format(period.mean) }}</b></p>
+{% endif %}
+
+<h2>Изменить оценку</h2>
+<form method="post" action="/segment/update">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label>номер <input type="number" name="i" required></label>
+    <label>новая оценка <input type="number" name="x" step="0.5" min="0.5" max="5" required></label>
+    <button>Изменить</button>
+</form>
+<p class="muted">Правка обновляет дерево за O(log n). Изменения видны на страницах «Бутстрэп» и «Статистика».</p>
+{% endblock %}
