@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>История</h1>
+<p>Действия на сайте записываются в базу SQLite (файл app.db).</p>
+
+<p>Фильтр:
+    <a href="/history">все</a>
+    {% for k in ['search', 'segment', 'period', 'update', 'bootstrap', 'similar', 'anomalies', 'recommend', 'sort'] %}
+        | <a href="/history?kind={{ k }}">{{ k }}</a>{% if counts.get(k) %} ({{ counts[k] }}){% endif %}
+    {% endfor %}
+</p>
+
+{% if rows %}
+<table>
+    <tr><th>#</th><th>время</th><th>тип</th><th>детали</th></tr>
+    {% for r in rows %}
+    <tr><td>{{ r.id }}</td><td>{{ r.ts }}</td><td>{{ r.kind }}</td><td>{{ r.details }}</td></tr>
+    {% endfor %}
+</table>
+{% else %}
+<p>Пока пусто.</p>
+{% endif %}
+
+<form method="post" action="/history/clear">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <button>Очистить историю</button>
+</form>
+{% endblock %}
