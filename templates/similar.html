@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}MinHash + LSH{% endblock %}
+{% block content %}
+<h1>MinHash + LSH</h1>
+<p>Каждый пользователь — множество фильмов, которые он оценил. Сходство двух пользователей —
+   коэффициент Жаккара |A ∩ B| / |A ∪ B|. Считать его для всех пар долго, поэтому:</p>
+<ol>
+    <li><b>MinHash</b> сжимает множество в короткую подпись (120 чисел); доля совпавших позиций
+        в двух подписях ≈ коэффициент Жаккара.</li>
+    <li><b>LSH</b> режет подпись на полосы (bands × rows) и кладёт полосы в хеш-таблицы.
+        Если хоть одна полоса совпала — пользователи кандидаты на «похожих».</li>
+</ol>
+
+{% if not has_data %}
+    <p class="error">В data.csv не нашлись колонки с пользователем и фильмом
+       (ждём user_id / movie_id). Добавь их в датасет, и раздел заработает.</p>
+{% else %}
+    <form method="get" action="/similar">
+        <label>user_id <input type="number" name="user_id" value="{{ user_id if user_id is not none }}" required></label>
+        <label>bands × rows
+            <select name="cfg">
+                {% for c in configs %}<option value="{{ c }}" {{ 'selected' if c == cfg }}>{{ c.replace('x', ' × ') }}</option>{% endfor %}
+            </select>
+        </label>
+        <label>Топ <input type="number" name="top" value="{{ top }}" min="1" max="50" style="width: 60px"></label>
+        <button>Найти похожих</button>
+    </form>
+    <p class="muted">Всего пользователей: {{ n_users }}. Самые активные:
+        {% for u in examples %}<a href="/similar?user_id={{ u }}&cfg={{ cfg }}&top={{ top }}">{{ u }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</p>
+
+    {% if error %}<p class="error">{{ error }}</p>{% endif %}
+
+    {% if found %}
+    <h2>Результат для пользователя {{ user_id }} ({{ found.n_items }} фильмов)</h2>
+    <table>
+        <tr><th></th><th>LSH</th><th>Полный перебор</th></tr>
+        <tr><td>Время</td><td>{{ "%.3f"|format(found.lsh_ms) }} мс</td><td>{{ "%.3f"|format(found.brute_ms) }} мс</td></tr>
+        <tr><td>Сравнений</td><td>{{ found.n_cands }} кандидатов</td><td>{{ found.total }} пользователей</td></tr>
+    </table>
+    <p>Порог срабатывания конфигурации {{ cfg.replace('x', '×') }} ≈ {{ "%.2f"|format(found.threshold) }}:
+       пары с коэффициентом Жаккара выше него почти наверняка попадут в кандидаты.<br>
+       {% if found.recall is not none %}Полнота (сколько из настоящего топа нашёл LSH): <b>{{ "%.0f"|format(found.recall * 100) }}%</b>{% else %}У этого пользователя нет пересечений с другими.{% endif %}</p>
+
+    <h2>Похожие пользователи (по LSH)</h2>
+    {% if found.rows %}
+    <table>
+        <tr><th>user_id</th><th>фильмов</th><th>оценка MinHash</th><th>точный Жаккар</th></tr>
+        {% for r in found.rows %}
+        <tr><td><a href="/similar?user_id={{ r.user }}&cfg={{ cfg }}&top={{ top }}">{{ r.user }}</a></td>
+            <td>{{ r.n_items }}</td><td>{{ "%.3f"|format(r.est) }}</td><td>{{ "%.3f"|format(r.exact) }}</td></tr>
+        {% endfor %}
+    </table>
+    {% else %}
+    <p>Кандидатов не нашлось: у всех сходство ниже порога. Попробуй конфигурацию с меньшим порогом (40 × 3).</p>
+    {% endif %}
+
+    <h2>Настоящий топ (полный перебор)</h2>
+    <table>
+        <tr><th>user_id</th><th>точный Жаккар</th></tr>
+        {% for j, u in found.best_exact %}
+        <tr><td>{{ u }}</td><td>{{ "%.3f"|format(j) }}</td></tr>
+        {% endfor %}
+    </table>
+    {% endif %}
+{% endif %}
+{% endblock %}
