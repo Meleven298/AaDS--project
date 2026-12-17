@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Данные</h1>
+<p>Всего строк: {{ total }}. Страница {{ page_no }} из {{ pages }}. Сортировка: {{ sort }} ({{ order }}).</p>
+
+<table>
+    <tr>
+    {% for c in columns %}
+        {% set next = 'desc' if (c == sort and order == 'asc') else 'asc' %}
+        <th><a href="/data?sort={{ c }}&order={{ next }}">{{ c }}</a></th>
+    {% endfor %}
+    </tr>
+    {% for row in rows %}
+    <tr>{% for v in row %}<td>{{ v }}</td>{% endfor %}</tr>
+    {% endfor %}
+</table>
+
+<p>
+    {% if page_no > 1 %}<a href="/data?page={{ page_no - 1 }}&sort={{ sort }}&order={{ order }}">← назад</a>{% endif %}
+    {% if page_no < pages %}<a href="/data?page={{ page_no + 1 }}&sort={{ sort }}&order={{ order }}">вперёд →</a>{% endif %}
+</p>
+{% endblock %}
