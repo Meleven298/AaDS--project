@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Статистика</h1>
+<p>Считается по текущему состоянию дерева отрезков, поэтому правки оценок тоже учитываются.</p>
+
+<table>
+    <tr><th>Оценок</th><td>{{ n }}</td></tr>
+    <tr><th>Среднее</th><td>{{ "%.3f"|format(mean) }}</td></tr>
+    <tr><th>Медиана</th><td>{{ "%.1f"|format(median) }}</td></tr>
+    <tr><th>Стд. отклонение</th><td>{{ "%.3f"|format(std) }}</td></tr>
+</table>
+
+<h2>Распределение оценок</h2>
+<table>
+    {% for value, count in dist %}
+    <tr><td>{{ value }}</td><td>{{ count }}</td>
+        <td><span class="bar" style="width: {{ (300 * count / max_dist)|round|int }}px"></span></td></tr>
+    {% endfor %}
+</table>
+
+<h2>По годам</h2>
+<table>
+    <tr><th>Год</th><th>Оценок</th><th>Средняя</th></tr>
+    {% for y, c, m in years %}
+    <tr><td>{{ y }}</td><td>{{ c }}</td><td>{{ "%.3f"|format(m) }}</td></tr>
+    {% endfor %}
+</table>
+
+{% if top_items %}
+<h2>Самые оцениваемые ({{ item_col }})</h2>
+<table>
+    <tr><th>{{ item_col }}</th><th>оценок</th></tr>
+    {% for k, c in top_items %}<tr><td>{{ k }}</td><td>{{ c }}</td></tr>{% endfor %}
+</table>
+{% endif %}
+
+{% if top_users %}
+<h2>Самые активные ({{ user_col }})</h2>
+<table>
+    <tr><th>{{ user_col }}</th><th>оценок</th></tr>
+    {% for k, c in top_users %}<tr><td>{{ k }}</td><td>{{ c }}</td></tr>{% endfor %}
+</table>
+{% endif %}
+{% endblock %}
